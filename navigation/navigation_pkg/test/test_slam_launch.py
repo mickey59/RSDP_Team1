@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 
 from launch import LaunchContext
+from launch.actions import IncludeLaunchDescription
 import pytest
 import yaml
 
@@ -11,6 +12,10 @@ LAUNCH_PATH = PACKAGE_DIR / 'launch' / 'leo_slam.launch.py'
 SPEC = importlib.util.spec_from_file_location('leo_slam_launch', LAUNCH_PATH)
 leo_slam_launch = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(leo_slam_launch)
+MONO_SPEC = importlib.util.spec_from_file_location(
+    'leo_mono_slam_launch', PACKAGE_DIR / 'launch' / 'leo_mono_slam.launch.py')
+leo_mono_slam_launch = importlib.util.module_from_spec(MONO_SPEC)
+MONO_SPEC.loader.exec_module(leo_mono_slam_launch)
 
 
 def transform_context():
@@ -59,3 +64,17 @@ def test_ekf_sensor_configuration():
     assert len(parameters['odom0_config']) == len(parameters['imu0_config']) == 15
     assert parameters['odom0_config'][6]
     assert parameters['imu0_config'][11]
+
+
+def test_monocular_launch_uses_motion_triangulation(monkeypatch):
+    monkeypatch.setattr(leo_mono_slam_launch, 'get_package_share_directory',
+                        lambda package: str(PACKAGE_DIR))
+    description = leo_mono_slam_launch.generate_launch_description()
+    included = next(entity for entity in description.entities
+                    if isinstance(entity, IncludeLaunchDescription))
+    arguments = dict(included.launch_arguments)
+    assert arguments['depth'] == 'false'
+    assert '--Mem/StereoFromMotion true' in arguments['rtabmap_args']
+    assert '--Mem/DepthAsMask false' in arguments['rtabmap_args']
+    assert '--RGBD/CreateOccupancyGrid false' in arguments['rtabmap_args']
+    assert '--Rtabmap/ImagesAlreadyRectified false' in arguments['rtabmap_args']

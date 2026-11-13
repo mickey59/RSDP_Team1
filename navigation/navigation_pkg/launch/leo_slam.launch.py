@@ -46,12 +46,17 @@ def generate_launch_description():
     arguments = [
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('publish_ekf_tf', default_value='true'),
+        DeclareLaunchArgument('publish_map_tf', default_value='true'),
+        DeclareLaunchArgument('map_frame_id', default_value='map'),
         DeclareLaunchArgument('odom_topic', default_value='/odom'),
         DeclareLaunchArgument('imu_topic', default_value='/imu/data'),
         DeclareLaunchArgument('rgb_topic', default_value='/camera/image_raw'),
         DeclareLaunchArgument('depth_topic', default_value='/camera/depth/image_rect'),
         DeclareLaunchArgument('camera_info_topic', default_value='/camera/camera_info'),
         DeclareLaunchArgument('qos', default_value='0'),
+        DeclareLaunchArgument('depth', default_value='true'),
+        DeclareLaunchArgument('rtabmap_args', default_value=''),
+        DeclareLaunchArgument('database_path', default_value='~/.ros/rtabmap.db'),
     ]
     for sensor in ('camera', 'imu'):
         arguments.append(DeclareLaunchArgument('publish_' + sensor + '_tf', default_value='false'))
@@ -79,11 +84,17 @@ def generate_launch_description():
         launch_arguments={
             'use_sim_time': LaunchConfiguration('use_sim_time'),
             'frame_id': 'base_link',
+            'publish_tf_map': LaunchConfiguration('publish_map_tf'),
+            'map_frame_id': LaunchConfiguration('map_frame_id'),
             'visual_odometry': 'false',
             'odom_topic': '/odometry/filtered',
             'rgb_topic': LaunchConfiguration('rgb_topic'),
             'depth_topic': LaunchConfiguration('depth_topic'),
             'camera_info_topic': LaunchConfiguration('camera_info_topic'),
+            'depth': LaunchConfiguration('depth'),
+            'subscribe_rgb': 'true',
+            'args': LaunchConfiguration('rtabmap_args'),
+            'database_path': LaunchConfiguration('database_path'),
             'qos': LaunchConfiguration('qos'),
             'approx_sync': 'true',
             'rtabmap_viz': 'false',
