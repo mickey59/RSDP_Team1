@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>simulation_worlds</name>
+  <version>0.0.0</version>
+  <description>Worlds for the rover simulation.</description>
+  <maintainer email="student@todo.todo">student</maintainer>
+  <license>TODO: License declaration</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

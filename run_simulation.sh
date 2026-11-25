@@ -11,6 +11,6 @@ fi
 
 source "$simulator_setup"
 cd "$project_root"
-colcon build --packages-select navigation_pkg
+colcon build --packages-select navigation_pkg simulation_worlds mycobot_description
 source install/local_setup.bash
 exec ros2 launch navigation_pkg random_navigation.launch.py "$@"

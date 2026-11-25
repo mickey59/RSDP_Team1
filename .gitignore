@@ -1,7 +1,10 @@
 /build/
 /install/
 /log/
+/.venv/
 __pycache__/
+.pytest_cache/
+*.py[cod]
 *.py[cod]
 
 UOMDocumentationForLeoRover
@@ -11,3 +14,10 @@ CW1/Submission/2026_10_13_Team1_CWK1WC_ConflictResolutionFlowchart_v07.pdf
 CW1/Submission/2026_10_13_Team1_CWK1WC_AIUsageStatement_v02.pdf
 CW1/Instructions/Workplace Charter Coursework v2.0.pdf
 CW1/Instructions/AI and Ownership Statement.docx
+*.step
+*.STEP
+*.dxf
+*.stl
+*.scad
+*.3mf
+*.svg

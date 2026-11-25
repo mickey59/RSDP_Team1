@@ -1,0 +1,1 @@
+"""Internal panel and ramp generation modules."""

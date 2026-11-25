@@ -1,4 +1,6 @@
+import atexit
 import os
+import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -6,23 +8,32 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetE
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
+from navigation_pkg.robot_model import merge_mycobot_description
 import xacro
 
 
 def generate_launch_description():
-    package_share = get_package_share_directory('navigation_pkg')
-    gazebo_share = get_package_share_directory('ros_gz_sim')
-    params = os.path.join(package_share, 'config', 'sim_nav2.yaml')
-    robot_path = os.path.join(package_share, 'robot_description', 'leo_rgbd.urdf.xacro')
-    robot_description = xacro.process_file(robot_path).toxml()
-    return LaunchDescription([
+     package_share = get_package_share_directory('navigation_pkg')
+     gazebo_share = get_package_share_directory('ros_gz_sim')
+     worlds_share = get_package_share_directory('simulation_worlds')
+     mycobot_share = get_package_share_directory('mycobot_description')
+     params = os.path.join(package_share, 'config', 'sim_nav2.yaml')
+     robot_path = os.path.join(package_share, 'robot_description', 'leo_rgbd.urdf.xacro')
+     arm_path = os.path.join(
+          mycobot_share, 'urdf', 'mycobot_280_pi', 'mycobot_280_pi.urdf')
+     rover_description = xacro.process_file(robot_path).toxml()
+     robot_description = merge_mycobot_description(rover_description, arm_path)
+     slam_directory = tempfile.TemporaryDirectory(prefix='rover_sim_slam_')
+     atexit.register(slam_directory.cleanup)
+     slam_database = os.path.join(slam_directory.name, 'map.db')
+     return LaunchDescription([
           DeclareLaunchArgument('ros_domain_id', default_value='84'),
           DeclareLaunchArgument('gz_args', default_value='-r navigation_test.sdf'),
           SetEnvironmentVariable('ROS_DOMAIN_ID', LaunchConfiguration('ros_domain_id')),
         SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST'),
-     DeclareLaunchArgument('slam_database_path', default_value='~/.ros/leo_rgbd_sim.db'),
         SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', [
-            os.path.join(package_share, 'worlds'), ':',
+            os.path.join(worlds_share, 'worlds'), ':',
+               os.path.dirname(mycobot_share), ':',
             EnvironmentVariable('GZ_SIM_RESOURCE_PATH', default_value=''),
         ]),
         IncludeLaunchDescription(
@@ -33,7 +44,8 @@ def generate_launch_description():
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'use_sim_time': True, 'robot_description': robot_description}]),
         Node(package='ros_gz_sim', executable='create',
-             arguments=['-topic', 'robot_description', '-name', 'leo_rover', '-z', '1.65'],
+             arguments=['-world', 'navigation_test', '-topic', 'robot_description',
+                        '-name', 'leo_rover', '-z', '1.65'],
              output='screen'),
         Node(package='ros_gz_bridge', executable='parameter_bridge',
              arguments=[
@@ -43,14 +55,23 @@ def generate_launch_description():
                  '/imu/data_raw@sensor_msgs/msg/Imu[gz.msgs.IMU',
                  '/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
                  '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
+                      '/model/leo_rover/joint/mycobot_joint2_to_joint1/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
+                      '/model/leo_rover/joint/mycobot_joint3_to_joint2/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
+                      '/model/leo_rover/joint/mycobot_joint4_to_joint3/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
+                      '/model/leo_rover/joint/mycobot_joint5_to_joint4/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
+                      '/model/leo_rover/joint/mycobot_joint6_to_joint5/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
+                      '/model/leo_rover/joint/mycobot_joint6output_to_joint6/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double',
              ], output='screen'),
         Node(package='ros_gz_image', executable='image_bridge',
              arguments=['/camera/image_raw', '/camera/depth/image_raw'], output='screen'),
+        Node(package='navigation_pkg', executable='arm_depth_filter',
+             name='arm_depth_filter', output='screen',
+             parameters=[{'use_sim_time': True}]),
         Node(package='rtabmap_util', executable='point_cloud_xyz',
              name='front_depth_cloud', output='screen',
              parameters=[{'use_sim_time': True, 'qos': 2, 'approx_sync': True,
                           'decimation': 4, 'max_depth': 5.0}],
-             remappings=[('depth/image', '/camera/depth/image_raw'),
+             remappings=[('depth/image', '/camera/depth/arm_filtered'),
                          ('depth/camera_info', '/camera/camera_info'),
                          ('cloud', '/camera/depth/points')]),
           IncludeLaunchDescription(
@@ -58,13 +79,17 @@ def generate_launch_description():
                launch_arguments={
                     'use_sim_time': 'true',
                     'publish_ekf_tf': 'false',
-                    'publish_map_tf': 'false',
-                    'map_frame_id': 'visual_map',
+                    'publish_map_tf': 'true',
+                    'map_frame_id': 'map',
+                    'map_topic': '/map',
                     'imu_topic': '/imu/data_raw',
-                    'depth_topic': '/camera/depth/image_raw',
+                    'depth_topic': '/camera/depth/arm_filtered',
                     'qos': '2',
-                     'database_path': LaunchConfiguration('slam_database_path'),
-                    'rtabmap_args': '--Rtabmap/ImagesAlreadyRectified false',
+                     'database_path': slam_database,
+                    'rtabmap_args': '--Rtabmap/ImagesAlreadyRectified false '
+                                    '--RGBD/LinearUpdate 0 --RGBD/AngularUpdate 0 '
+                                    '--Grid/3D false --Grid/RayTracing true '
+                                    '--DbSqlite3/InMemory true',
                }.items(),
           ),
         Node(package='ros_gz_bridge', executable='parameter_bridge', name='simulation_clock',
