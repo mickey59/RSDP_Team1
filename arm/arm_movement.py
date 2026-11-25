@@ -6,6 +6,10 @@ from geometry_msgs.msg import TransformStamped
 from rclpy.timer import Timer
 from rclpy.executors import ExternalShutdownException
 
+
+# the camera outputs the distance to the block from the camera
+# the camera also outputs the colour of the block
+# the camera also outputs the height and width and length of the block
 class RobotArm(Node):
     def __init__(self):
         super().__init__('adaptive_gripper')
@@ -19,17 +23,17 @@ class RobotArm(Node):
 
 
         try:
-            arm.release_all_servos()
-            time.sleep(15)
-            arm.set_color(255,0,0) #Red light on
-            arm.focus_all_servos()
-            arm.set_color(255,0,0) #Red light on
+            # arm.release_all_servos()
+            # time.sleep(15)
+            # arm.set_color(255,0,0) #Red light on
+            # arm.focus_all_servos()
+            # arm.set_color(255,0,0) #Red light on
 
             #target_coords = arm.solve_inv_kinematics([0, 0, 0, 0, 0, 0], current_angles)
             
-            # 6 values
-            #target_coords = arm.solve_inv_kinematics([20, 30, 0, 50, 50, 50], current_angles)
-            #arm.send_coords(target_coords, 10, 0)
+            #6 values
+            target_coords = arm.solve_inv_kinematics([20, 30, 0, 50, 50, 50], current_angles)
+            arm.send_coords(target_coords, 10, 0)
         except: 
             self.get_logger().info(arm.get_error_information())
 
