@@ -7,9 +7,12 @@ from rclpy.timer import Timer
 from rclpy.executors import ExternalShutdownException
 
 
-# the camera outputs the distance to the block from the camera
 # the camera also outputs the colour of the block
 # the camera also outputs the height and width and length of the block
+# the 3rd parameter it outputs its 3d position 
+# the camera outputs the final parameter is the distance to the block from the camera
+
+# the camera also does the same for obstacles and bins
 class RobotArm(Node):
     def __init__(self):
         super().__init__('adaptive_gripper')
