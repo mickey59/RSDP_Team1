@@ -2,15 +2,31 @@
 set -e
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-simulator_setup="$HOME/leosim_ws/install/setup.bash"
+ros_setup="/opt/ros/jazzy/setup.bash"
+launch_file="random_navigation.launch.py"
 
-if [[ ! -f "$simulator_setup" ]]; then
-    printf 'Leo simulator workspace not found: %s\n' "$simulator_setup" >&2
+if [[ "${1:-}" == "--arm" ]]; then
+    launch_file="arm_simulation.launch.py"
+    shift
+fi
+
+if [[ ! -f "$ros_setup" ]]; then
+    printf 'ROS 2 Jazzy not found: %s\nSee README.md for setup.\n' "$ros_setup" >&2
     exit 1
 fi
 
-source "$simulator_setup"
+for path in external/leo_common/leo_description/package.xml \
+            external/leo_simulator/leo_gz_plugins/package.xml \
+            arm/mycobot_ros2/mycobot_description/package.xml; do
+    if [[ ! -f "$project_root/$path" ]]; then
+        printf 'Missing dependency: %s\nRun git submodule update --init --recursive.\n' "$path" >&2
+        exit 1
+    fi
+done
+
+source "$ros_setup"
 cd "$project_root"
-colcon build --packages-select navigation_pkg simulation_worlds mycobot_description
-source install/local_setup.bash
-exec ros2 launch navigation_pkg random_navigation.launch.py "$@"
+colcon build --base-paths arm navigation simulation worlds arm/mycobot_ros2/mycobot_description \
+    external/leo_common external/leo_simulator --packages-up-to rover_simulation
+source install/setup.bash
+exec ros2 launch rover_simulation "$launch_file" "$@"

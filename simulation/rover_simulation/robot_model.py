@@ -3,18 +3,11 @@
 import math
 import xml.etree.ElementTree as ET
 
+from arm_control.joint_interface import ARM_JOINTS, ARM_PREFIX
 
-ARM_PREFIX = 'mycobot_'
-ARM_MOUNT_ORIGIN = '0.0615 0 0.036'
+ARM_MOUNT_ORIGIN = '-0.08 0 0.086'
+STANDALONE_ARM_MOUNT_ORIGIN = '0.0615 0 0.036'
 SIMULATED_JOINT_VELOCITY = '1.0'
-ARM_JOINTS = (
-    ('arm_joint_1', 'joint2_to_joint1', -2.9321, 2.9321),
-    ('arm_joint_2', 'joint3_to_joint2', -2.4434, 2.4434),
-    ('arm_joint_3', 'joint4_to_joint3', -2.6179, 2.6179),
-    ('arm_joint_4', 'joint5_to_joint4', -2.6179, 2.6179),
-    ('arm_joint_5', 'joint6_to_joint5', -2.7052, 2.7925),
-    ('arm_joint_6', 'joint6output_to_joint6', -3.14159, 3.14159),
-)
 LINK_MASSES = {
     'g_base': 0.14,
     'joint1': 0.12,
@@ -118,6 +111,18 @@ def add_ramp_geometry(robot):
                 ET.SubElement(material, 'color', {'rgba': '0.70 0.53 0.32 1'})
 
 
+def add_arm_support(robot):
+    base = robot.find('./link[@name="base_link"]')
+    for kind in ('visual', 'collision'):
+        element = ET.SubElement(base, kind, {'name': f'arm_support_{kind}'})
+        ET.SubElement(element, 'origin', {'xyz': '-0.08 0 0.016', 'rpy': '0 0 0'})
+        geometry = ET.SubElement(element, 'geometry')
+        ET.SubElement(geometry, 'box', {'size': '0.11 0.11 0.02'})
+        if kind == 'visual':
+            material = ET.SubElement(element, 'material', {'name': 'arm_support'})
+            ET.SubElement(material, 'color', {'rgba': '0.35 0.35 0.35 1'})
+
+
 def add_simulation_inertial(link, mass):
     """Add a small positive inertial tensor when an arm link has none."""
     if link.find('inertial') is not None:
@@ -181,11 +186,13 @@ def replace_unsupported_rover_collisions(robot):
             ET.SubElement(geometry, 'box', {'size': size})
 
 
-def merge_mycobot_description(rover_description, arm_urdf_path):
+def merge_mycobot_description(rover_description, arm_urdf_path, standalone=False):
     """Attach the repository's 280Pi model and Gazebo joint controllers."""
     rover = ET.fromstring(rover_description)
-    replace_unsupported_rover_collisions(rover)
-    add_ramp_geometry(rover)
+    if not standalone:
+        replace_unsupported_rover_collisions(rover)
+        add_ramp_geometry(rover)
+        add_arm_support(rover)
     arm = ET.parse(arm_urdf_path).getroot()
 
     for link in arm.findall('link'):
@@ -213,7 +220,8 @@ def merge_mycobot_description(rover_description, arm_urdf_path):
     ET.SubElement(mount, 'parent', {'link': 'base_link'})
     ET.SubElement(mount, 'child', {'link': ARM_PREFIX + 'g_base'})
     ET.SubElement(mount, 'origin', {
-        'xyz': ARM_MOUNT_ORIGIN, 'rpy': '0 0 0'})
+        'xyz': STANDALONE_ARM_MOUNT_ORIGIN if standalone else ARM_MOUNT_ORIGIN,
+        'rpy': '0 0 0'})
 
     for _command_name, urdf_joint, _lower, _upper in ARM_JOINTS:
         full_joint_name = ARM_PREFIX + urdf_joint
@@ -230,5 +238,14 @@ def merge_mycobot_description(rover_description, arm_urdf_path):
         ET.SubElement(plugin, 'd_gain').text = '2'
         ET.SubElement(plugin, 'cmd_max').text = '20'
         ET.SubElement(plugin, 'cmd_min').text = '-20'
+
+    gazebo = ET.SubElement(rover, 'gazebo')
+    plugin = ET.SubElement(gazebo, 'plugin', {
+        'filename': 'gz-sim-joint-state-publisher-system',
+        'name': 'gz::sim::systems::JointStatePublisher',
+    })
+    ET.SubElement(plugin, 'topic').text = '/arm/joint_states'
+    for _command_name, urdf_joint, _lower, _upper in ARM_JOINTS:
+        ET.SubElement(plugin, 'joint_name').text = ARM_PREFIX + urdf_joint
 
     return ET.tostring(rover, encoding='unicode')

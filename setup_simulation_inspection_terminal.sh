@@ -6,13 +6,13 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 fi
 
 rsdp_setup_simulation_environment() {
-    local project_root simulator_setup project_setup
+    local project_root ros_setup project_setup
     project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    simulator_setup="$HOME/leosim_ws/install/setup.bash"
-    project_setup="$project_root/install/local_setup.bash"
+    ros_setup="/opt/ros/jazzy/setup.bash"
+    project_setup="$project_root/install/setup.bash"
 
-    if [[ ! -f "$simulator_setup" ]]; then
-        printf 'Leo simulator workspace not found: %s\n' "$simulator_setup" >&2
+    if [[ ! -f "$ros_setup" ]]; then
+        printf 'ROS 2 Jazzy not found: %s\n' "$ros_setup" >&2
         return 1
     fi
     if [[ ! -f "$project_setup" ]]; then
@@ -20,7 +20,7 @@ rsdp_setup_simulation_environment() {
         return 1
     fi
 
-    source "$simulator_setup" || return
+    source "$ros_setup" || return
     source "$project_setup" || return
     export ROS_DOMAIN_ID=84
     export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST

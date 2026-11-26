@@ -14,7 +14,6 @@ setup(
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
-        ('share/' + package_name + '/robot_description', glob('robot_description/*.xacro')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -29,9 +28,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'leo_bridge = navigation_pkg.test_connection_node:main',
             'sim_navigation = navigation_pkg.sim_navigation:main',
-            'arm_depth_filter = navigation_pkg.arm_depth_filter:main',
         ],
     },
 )

@@ -218,10 +218,4 @@ sheet is rebuilt from the panel and ramp SVGs and the camera-holder generator.
 The CAD source files under `design/cad` must remain in the project for the
 previews and mounting guide.
 
-For a quick check of the NUC layout and panel attachment, run:
-
-```sh
-python -m unittest -v design.panel.test_nuc_enclosure design.panel.test_rocker_camera
-```
-
-These checks do not prove physical strength, material fit or cable clearance.
+The generated previews do not prove physical strength, material fit or cable clearance.
