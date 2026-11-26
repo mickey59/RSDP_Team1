@@ -1,5 +1,5 @@
 [submodule "arm/mycobot_ros2"]
-	path = arm/mycobot_ros2
+	path = external/mycobot_ros2
 	url = https://github.com/elephantrobotics/mycobot_ros2.git
 [submodule "external/leo_common"]
 	path = external/leo_common
