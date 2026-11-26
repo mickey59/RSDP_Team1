@@ -13,10 +13,10 @@ CW1/Submission/2026_10_13_Team1_CWK1WC_ConflictResolutionFlowchart_v07.pdf
 CW1/Submission/2026_10_13_Team1_CWK1WC_AIUsageStatement_v02.pdf
 CW1/Instructions/Workplace Charter Coursework v2.0.pdf
 CW1/Instructions/AI and Ownership Statement.docx
-/design/panel/rover_panel_design/*.step
-/design/panel/rover_panel_design/*.dxf
-/design/panel/rover_panel_design/*.svg
-/design/panel/rocker_camera_design/height_*/*.step
-/design/panel/rocker_camera_design/height_*/*.dxf
+/design/cad/panel/rover_panel_design/*.step
+/design/cad/panel/rover_panel_design/*.dxf
+/design/cad/panel/rover_panel_design/*.svg
+/design/cad/panel/rocker_camera_design/height_*/*.step
+/design/cad/panel/rocker_camera_design/height_*/*.dxf
 /design/cad/brush_clamp/*.stl
 /design/cad/brush_clamp/*.gcode.3mf

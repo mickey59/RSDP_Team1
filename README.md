@@ -1,68 +1,92 @@
-# RSDP_Team1
+# RSDP
 
-## Setup
+## Layout
 
-Use Ubuntu 24.04 with ROS 2 Jazzy and Gazebo Harmonic. First follow the
-[ROS 2 Jazzy Ubuntu installation guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
-to install ROS 2 Desktop and its development tools. Then, from the project root:
+- `external/`: pinned third-party Leo Rover and MyCobot repositories.
+- `arm_joint_conventions_pkg/`: the shared arm joint names, limits and command validation.
+- `physical_drivers_pkg/`: physical hardware adapters and older hardware experiments.
+- `rover_simulation_pkg/`: Gazebo models, bridges, simulated drivers and worlds.
+- `control/arm_control_pkg/` and `control/rover_control_pkg/`: robot behaviors that communicate with either backend over ROS topics.
+- `design/cad/`: CAD generators, fabrication designs and their documentation.
+
+The physical and simulated drivers are alternatives. Run only one backend for a robot
+at a time: both arm drivers subscribe to the same commands.
+
+## Simulation
+
+Requires ROS 2 Jazzy and Gazebo Harmonic. Initialize the third-party source checkouts:
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-sudo apt install python3-rosdep python3-colcon-common-extensions
 git submodule update --init --recursive
-sudo rosdep init
-rosdep update
-rosdep install --from-paths arm navigation simulation worlds arm/mycobot_ros2/mycobot_description \
-	external/leo_common/leo_description external/leo_simulator/leo_gz_plugins \
-	--ignore-src -r -y -t build -t buildtool -t build_export -t buildtool_export -t exec
 ```
 
-Run `sudo rosdep init` only once per machine; skip it if already initialized.
-The submodules contain pinned upstream Leo and MyCobot sources. No separate
-`~/leosim_ws` is required. The launcher builds the required packages on first run.
-
-## Start the simulation
+Run one:
 
 ```bash
-./run_simulation.sh
+./run_simulation.sh          # blocks world
+./run_simulation.sh --simple # empty world
+./run_simulation.sh --arm    # arm only
 ```
 
-Leave this terminal running. Press Ctrl+C to stop the simulation.
-
-This starts both the simulator and autonomous navigation. To start them
-separately, see [navigation/README.md](navigation/README.md#separate-simulation-and-controllers).
-
-## Inspect the simulation
-
-In another terminal:
+To run Gazebo without its GUI, use `./run_simulation.sh 'gz_args:=-r -s blocks.sdf'`.
+The simulation runs until stopped with Ctrl+C. In each new control or inspection terminal:
 
 ```bash
-source setup_simulation_inspection_terminal.sh
-ros2 topic list --no-daemon
-rviz2 --ros-args -p use_sim_time:=true
+source setup_inspection_terminal.sh
 ```
 
-## Arm simulation
+Then run one:
 
 ```bash
-./run_simulation.sh --arm
+./run_rviz.sh
+ros2 run rover_control_pkg move_forward
+ros2 run arm_control_pkg move_arm
 ```
 
-For joint commands, the example script and hardware precautions, see
-[arm/README.md](arm/README.md). The simulation commands work in both worlds.
+Movement has no obstacle avoidance.
 
-## Design
+## Physical Hardware
 
-Reference CAD and the brush clamp source are in `design/cad`. The generators
-and fabrication instructions are in `design/panel`; see
-[design/panel/rover_panel_design/README.md](design/panel/rover_panel_design/README.md).
-The simulation uses its own URDF and simplified geometry, not these CAD files.
-Generated STEP, DXF and SVG files are ignored; CAD inputs and design sources
-are not. The rover reference STEP is approximately 25 MB.
+The physical backend currently starts only the experimental MyCobot 280 arm driver;
+rover, camera and other physical drivers have not been integrated. Install `pymycobot`
+for the Python interpreter used by ROS, connect the arm, and supply its serial port:
 
-## Project layout
+```bash
+./run_physical.sh port:=/dev/ttyAMA0
+```
 
-`arm` contains the physical and simulated arm interfaces, `navigation` contains
-the driving and mapping stack, `simulation` contains the Gazebo robot and
-launches, and `worlds` contains the Gazebo scenes. `external` holds the pinned
-Leo dependencies; `arm/mycobot_ros2` supplies the upstream arm description.
+Choose the port for the actual hardware. The driver starts read-only. Enabling motion
+requires `enable_motion:=true` and valid recent joint feedback; verify the robot is safe
+to move before doing so. The driver and its joint calibration have not been verified
+against the physical robot. The older scripts in `physical_drivers_pkg/arm_drivers/` communicate
+directly with hardware and are not part of this backend.
+
+In a new terminal, source `setup_inspection_terminal.sh --physical` before running
+control nodes. Use a fresh terminal: simulation mode sets ROS domain 84 and restricts
+discovery to localhost. Physical nodes must use the domain and discovery settings of
+the actual robot.
+
+## ROS Interfaces
+
+| Topic | Type | Purpose |
+| --- | --- | --- |
+| `/arm/joint_commands` | `sensor_msgs/msg/JointState` | Arm joint position commands in radians. |
+| `/arm/joint_states` | `sensor_msgs/msg/JointState` | Arm joint feedback in radians. |
+| `/cmd_vel` | `geometry_msgs/msg/Twist` | Rover velocity command. |
+| `/odom` | `nav_msgs/msg/Odometry` | Rover odometry feedback. |
+
+The arm interface uses names `arm_joint_1` through `arm_joint_6`; commands may specify
+one or more unique joints. For example, with a simulation running:
+
+```bash
+ros2 topic pub --once /arm/joint_commands sensor_msgs/msg/JointState \
+	"{name: ['arm_joint_1'], position: [0.5]}"
+ros2 topic echo /arm/joint_states
+```
+
+These are project interfaces, not claims about the physical rover's native topics.
+Physical adapters or ROS remappings will be needed once those interfaces are known.
+The `/ground_truth/` topics and `/clock` are simulation-specific; control software
+intended for hardware must not rely on ground truth. Nodes using ROS time should set
+`use_sim_time` when running against the simulation. The model approximates the real
+robot and should not be treated as proof that a movement is safe on hardware.

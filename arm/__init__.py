@@ -1,1 +1,0 @@
-"""MyCobot arm interfaces."""

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>physical_drivers_pkg</name>
+  <version>0.0.0</version>
+  <description>Physical robot driver adapters</description>
+  <maintainer email="student@todo.todo">student</maintainer>
+  <license>TODO: License declaration</license>
+  <depend>arm_joint_conventions_pkg</depend>
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
