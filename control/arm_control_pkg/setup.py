@@ -19,6 +19,7 @@ setup(
     entry_points={
         'console_scripts': [
             'move_arm = arm_control.arm_movement:main',
+            'sweep_arm = arm_control.arm_sweep:main',
         ],
     },
 )

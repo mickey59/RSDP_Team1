@@ -5,7 +5,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetEnvironmentVariable
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import EnvironmentVariable, LaunchConfiguration
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
 from rover_simulation.robot_model import merge_mycobot_description
@@ -29,6 +29,12 @@ def generate_launch_description():
         DeclareLaunchArgument('gz_partition', default_value=f'rsdp_{uuid.uuid4().hex}'),
         DeclareLaunchArgument('world', default_value='blocks'),
         DeclareLaunchArgument('gz_args', default_value=['-r ', LaunchConfiguration('world'), '.sdf']),
+        DeclareLaunchArgument('spawn_x', default_value=PythonExpression([
+            "'0.08' if '", LaunchConfiguration('world'), "' == 'one_block' else '0.0'",
+        ])),
+        DeclareLaunchArgument('spawn_z', default_value=PythonExpression([
+            "'0.0' if '", LaunchConfiguration('world'), "' == 'one_block' else '1.65'",
+        ])),
         SetEnvironmentVariable('ROS_DOMAIN_ID', LaunchConfiguration('ros_domain_id')),
         SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST'),
         SetEnvironmentVariable('GZ_PARTITION', LaunchConfiguration('gz_partition')),
@@ -47,7 +53,8 @@ def generate_launch_description():
                parameters=[{'use_sim_time': True, 'world': LaunchConfiguration('world')}]),
         Node(package='ros_gz_sim', executable='create',
              arguments=['-world', LaunchConfiguration('world'), '-topic', 'robot_description',
-                        '-name', 'leo_rover', '-z', '1.65'], output='screen'),
+                        '-name', 'leo_rover', '-x', LaunchConfiguration('spawn_x'),
+                        '-z', LaunchConfiguration('spawn_z')], output='screen'),
         Node(package='ros_gz_bridge', executable='parameter_bridge',
              arguments=[
                  '/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',

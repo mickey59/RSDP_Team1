@@ -58,7 +58,7 @@ RAMP_WIDTH = 0.080
 RAMP_THICKNESS = 0.003
 RAMP_INNER_WIDTH = 0.071
 RAMP_WALL_HEIGHT = 0.010
-RAMP_FLOOR_Z = -0.017
+RAMP_FLOOR_Z = -0.027
 
 
 def add_ramp_geometry(robot):
@@ -121,6 +121,47 @@ def add_arm_support(robot):
         if kind == 'visual':
             material = ET.SubElement(element, 'material', {'name': 'arm_support'})
             ET.SubElement(material, 'color', {'rgba': '0.35 0.35 0.35 1'})
+
+
+def add_brush(robot):
+    flange = robot.find(f'./link[@name="{ARM_PREFIX}joint6_flange"]')
+    if flange is None:
+        raise ValueError('arm description has no joint6 flange')
+
+    handle_length = 0.225
+    brush_head_height = 0.06
+    brush_head_width = 0.08
+    brush_head_thickness = 0.015
+    tilt = math.radians(15)
+    rotation = f'{-tilt:.9f} 0 0'
+
+    for kind in ('visual', 'collision'):
+        handle = ET.SubElement(flange, kind, {'name': f'brush_handle_{kind}'})
+        ET.SubElement(handle, 'origin', {
+            'xyz': f'0 {handle_length / 2 * math.sin(tilt):.9f} '
+                   f'{handle_length / 2 * math.cos(tilt):.9f}',
+            'rpy': rotation,
+        })
+        geometry = ET.SubElement(handle, 'geometry')
+        ET.SubElement(geometry, 'cylinder', {'radius': '0.003', 'length': str(handle_length)})
+        if kind == 'visual':
+            material = ET.SubElement(handle, 'material', {'name': 'brush_handle'})
+            ET.SubElement(material, 'color', {'rgba': '0.7 0.48 0.24 1'})
+
+        head = ET.SubElement(flange, kind, {'name': f'brush_head_{kind}'})
+        ET.SubElement(head, 'origin', {
+            'xyz': f'0 {handle_length * math.sin(tilt):.9f} '
+                   f'{handle_length * math.cos(tilt):.9f}',
+            'rpy': rotation,
+        })
+        geometry = ET.SubElement(head, 'geometry')
+        ET.SubElement(geometry, 'box', {
+            'size': f'{brush_head_height:.3f} {brush_head_width:.3f} '
+                    f'{brush_head_thickness:.3f}',
+        })
+        if kind == 'visual':
+            material = ET.SubElement(head, 'material', {'name': 'brush_bristles'})
+            ET.SubElement(material, 'color', {'rgba': '0.12 0.12 0.12 1'})
 
 
 def configure_camera_mount(robot):
@@ -238,6 +279,8 @@ def merge_mycobot_description(rover_description, arm_urdf_path, standalone=False
             link = joint.find(endpoint)
             link.set('link', ARM_PREFIX + link.get('link'))
         rover.append(joint)
+
+    add_brush(rover)
 
     mount = ET.SubElement(rover, 'joint', {
         'name': 'mycobot_mount_joint', 'type': 'fixed'})
