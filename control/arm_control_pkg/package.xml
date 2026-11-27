@@ -5,7 +5,6 @@
   <description>Arm movement nodes</description>
   <maintainer email="student@todo.todo">student</maintainer>
   <license>TODO: License declaration</license>
-  <depend>arm_joint_conventions_pkg</depend>
   <depend>rclpy</depend>
   <depend>sensor_msgs</depend>
   <export>

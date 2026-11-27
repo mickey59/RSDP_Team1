@@ -23,7 +23,7 @@ class GroundTruthNode(Node):
         super().__init__('ground_truth_map')
         self.declare_parameter('world', 'blocks')
         world = self.get_parameter('world').value
-        if world not in ('blocks', 'simple'):
+        if world not in ('blocks', 'simple', 'one_block'):
             raise ValueError(f'Ground truth does not support world: {world}')
         world_path = os.path.join(get_package_share_directory('rover_simulation_pkg'), 'worlds', world + '.sdf')
         self.shapes = boxes(world_path)

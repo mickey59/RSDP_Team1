@@ -6,7 +6,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64
 
-from arm_joint_conventions.joint_conventions import JOINT_NAMES, command_error
+from arm_control.joint_conventions import JOINT_NAMES, command_error
 from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
 
 

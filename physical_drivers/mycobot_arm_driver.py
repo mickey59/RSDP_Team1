@@ -8,7 +8,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 
-from arm_joint_conventions.joint_conventions import JOINT_NAMES, command_error
+from arm_control.joint_conventions import JOINT_NAMES, command_error
 
 
 class MyCobotArmDriver(Node):

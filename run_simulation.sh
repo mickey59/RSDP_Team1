@@ -10,12 +10,17 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --arm) launch_file="arm_simulation.launch.py" ;;
         --simple) launch_args+=("world:=simple") ;;
+        --one_block) launch_args+=("world:=one_block") ;;
         *) launch_args+=("$1") ;;
     esac
     shift
 done
-if [[ "$launch_file" == "arm_simulation.launch.py" && " ${launch_args[*]} " == *" world:=simple "* ]]; then
-    printf '%s\n' '--simple cannot be combined with --arm.' >&2
+if [[ "$launch_file" == "arm_simulation.launch.py" && ( " ${launch_args[*]} " == *" world:=simple "* || " ${launch_args[*]} " == *" world:=one_block "* ) ]]; then
+    printf '%s\n' '--simple and --one_block cannot be combined with --arm.' >&2
+    exit 1
+fi
+if [[ " ${launch_args[*]} " == *" world:=simple "* && " ${launch_args[*]} " == *" world:=one_block "* ]]; then
+    printf '%s\n' '--simple cannot be combined with --one_block.' >&2
     exit 1
 fi
 
@@ -35,7 +40,7 @@ done
 
 source "$ros_setup"
 cd "$project_root"
-colcon build --base-paths arm_joint_conventions_pkg control rover_simulation_pkg external/mycobot_ros2/mycobot_description \
+colcon build --base-paths control rover_simulation_pkg external/mycobot_ros2/mycobot_description \
     external/leo_common external/leo_simulator --packages-up-to rover_simulation_pkg arm_control_pkg rover_control_pkg
 source install/setup.bash
 

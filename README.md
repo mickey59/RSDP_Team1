@@ -3,7 +3,6 @@
 ## Layout
 
 - `external/`: pinned third-party Leo Rover and MyCobot repositories.
-- `arm_joint_conventions_pkg/`: the shared arm joint names, limits and command validation.
 - `physical_drivers/`: stored physical hardware driver experiments; not currently integrated into the ROS workspace.
 - `rover_simulation_pkg/`: Gazebo models, bridges, simulated drivers and worlds.
 - `control/arm_control_pkg/` and `control/rover_control_pkg/`: robot behaviors that communicate with either backend over ROS topics.
@@ -24,6 +23,7 @@ Run one:
 ```bash
 ./run_simulation.sh          # blocks world
 ./run_simulation.sh --simple # empty world
+./run_simulation.sh --one_block # one block in front of the rover
 ./run_simulation.sh --arm    # arm only
 ```
 

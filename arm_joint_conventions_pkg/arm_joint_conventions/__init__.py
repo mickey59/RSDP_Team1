@@ -1,1 +1,0 @@
-"""Shared arm joint conventions."""

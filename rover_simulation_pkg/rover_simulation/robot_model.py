@@ -128,7 +128,7 @@ def configure_camera_mount(robot):
     joint = robot.find('./joint[@name="camera_joint"]/origin')
     if camera is None or joint is None:
         raise ValueError('rover description has no camera mount')
-    joint.set('xyz', '0.05 0.10 0.06')
+    joint.set('xyz', '0.05 0.20 0.06')
     joint.set('rpy', '0 0 -0.523599')
     visual = ET.SubElement(camera, 'visual')
     geometry = ET.SubElement(visual, 'geometry')
