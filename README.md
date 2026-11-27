@@ -4,13 +4,12 @@
 
 - `external/`: pinned third-party Leo Rover and MyCobot repositories.
 - `arm_joint_conventions_pkg/`: the shared arm joint names, limits and command validation.
-- `physical_drivers_pkg/`: physical hardware adapters and older hardware experiments.
+- `physical_drivers/`: stored physical hardware driver experiments; not currently integrated into the ROS workspace.
 - `rover_simulation_pkg/`: Gazebo models, bridges, simulated drivers and worlds.
 - `control/arm_control_pkg/` and `control/rover_control_pkg/`: robot behaviors that communicate with either backend over ROS topics.
 - `design/cad/`: CAD generators, fabrication designs and their documentation.
 
-The physical and simulated drivers are alternatives. Run only one backend for a robot
-at a time: both arm drivers subscribe to the same commands.
+Only the simulation backend is currently integrated into the workspace.
 
 ## Simulation
 
@@ -47,24 +46,9 @@ Movement has no obstacle avoidance.
 
 ## Physical Hardware
 
-The physical backend currently starts only the experimental MyCobot 280 arm driver;
-rover, camera and other physical drivers have not been integrated. Install `pymycobot`
-for the Python interpreter used by ROS, connect the arm, and supply its serial port:
-
-```bash
-./run_physical.sh port:=/dev/ttyAMA0
-```
-
-Choose the port for the actual hardware. The driver starts read-only. Enabling motion
-requires `enable_motion:=true` and valid recent joint feedback; verify the robot is safe
-to move before doing so. The driver and its joint calibration have not been verified
-against the physical robot. The older scripts in `physical_drivers_pkg/arm_drivers/` communicate
-directly with hardware and are not part of this backend.
-
-In a new terminal, source `setup_inspection_terminal.sh --physical` before running
-control nodes. Use a fresh terminal: simulation mode sets ROS domain 84 and restricts
-discovery to localhost. Physical nodes must use the domain and discovery settings of
-the actual robot.
+No physical hardware driver is currently integrated or launched by this workspace.
+Experimental MyCobot drivers and older hardware scripts are stored in
+`physical_drivers/` for future integration. The workspace does not build or run them.
 
 ## ROS Interfaces
 
