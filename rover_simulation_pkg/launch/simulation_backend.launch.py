@@ -7,7 +7,8 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetE
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
-from rover_simulation.robot_model import ARM_JOINTS, ARM_PREFIX, merge_mycobot_description
+from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
+from rover_simulation.robot_model import merge_mycobot_description
 import xacro
 
 
@@ -21,7 +22,7 @@ def generate_launch_description():
     robot_description = merge_mycobot_description(xacro.process_file(robot_path).toxml(), arm_path)
     joint_bridges = [
         f'/model/leo_rover/joint/{ARM_PREFIX}{joint}/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double'
-        for _, joint, _, _ in ARM_JOINTS
+        for joint in URDF_JOINT_NAMES.values()
     ]
     return LaunchDescription([
         DeclareLaunchArgument('ros_domain_id', default_value='84'),

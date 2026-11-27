@@ -6,18 +6,24 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64
 
-from arm_joint_conventions.joint_conventions import ARM_JOINTS, ARM_PREFIX, command_error
+from arm_joint_conventions.joint_conventions import JOINT_NAMES, command_error
+from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
 
 
 class SimArmDriver(Node):
     def __init__(self):
         super().__init__('sim_arm_driver')
-        self.feedback_names = {ARM_PREFIX + joint: name for name, joint, _, _ in ARM_JOINTS}
+        self.feedback_names = {
+            ARM_PREFIX + urdf_joint: name
+            for name, urdf_joint in URDF_JOINT_NAMES.items()
+        }
         self.feedback_publisher = self.create_publisher(JointState, '/arm/joint_states', 10)
         self.joint_publishers = {
             name: self.create_publisher(
-                Float64, f'/model/leo_rover/joint/{ARM_PREFIX}{joint}/cmd_pos', 10)
-            for name, joint, _, _ in ARM_JOINTS
+                Float64,
+                f'/model/leo_rover/joint/{ARM_PREFIX}{URDF_JOINT_NAMES[name]}/cmd_pos',
+                10)
+            for name in JOINT_NAMES
         }
         self.create_subscription(JointState, '/arm/joint_commands', self.command, 10)
         self.create_subscription(JointState, '/arm/sim_joint_states', self.feedback, 10)

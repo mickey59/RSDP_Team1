@@ -2,16 +2,14 @@
 
 import math
 
-ARM_PREFIX = 'mycobot_'
-ARM_JOINTS = (
-    ('arm_joint_1', 'joint2_to_joint1', -2.9321, 2.9321),
-    ('arm_joint_2', 'joint3_to_joint2', -2.4434, 2.4434),
-    ('arm_joint_3', 'joint4_to_joint3', -2.6179, 2.6179),
-    ('arm_joint_4', 'joint5_to_joint4', -2.6179, 2.6179),
-    ('arm_joint_5', 'joint6_to_joint5', -2.7052, 2.7925),
-    ('arm_joint_6', 'joint6output_to_joint6', -3.14159, 3.14159),
-)
-JOINT_LIMITS = {name: (lower, upper) for name, _, lower, upper in ARM_JOINTS}
+JOINT_LIMITS = {
+    'arm_joint_1': (-2.9321, 2.9321),
+    'arm_joint_2': (-2.4434, 2.4434),
+    'arm_joint_3': (-2.6179, 2.6179),
+    'arm_joint_4': (-2.6179, 2.6179),
+    'arm_joint_5': (-2.7052, 2.7925),
+    'arm_joint_6': (-3.14159, 3.14159),
+}
 JOINT_NAMES = tuple(JOINT_LIMITS)
 
 

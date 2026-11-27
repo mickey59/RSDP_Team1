@@ -3,7 +3,7 @@
 import math
 import xml.etree.ElementTree as ET
 
-from arm_joint_conventions.joint_conventions import ARM_JOINTS, ARM_PREFIX
+from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
 
 ARM_MOUNT_ORIGIN = '-0.08 0 0.056'
 STANDALONE_ARM_MOUNT_ORIGIN = '0.0615 0 0.036'
@@ -229,7 +229,7 @@ def merge_mycobot_description(rover_description, arm_urdf_path, standalone=False
 
     for joint in arm.findall('joint'):
         original_name = joint.get('name')
-        if original_name in {entry[1] for entry in ARM_JOINTS}:
+        if original_name in URDF_JOINT_NAMES.values():
             limit = joint.find('limit')
             if limit is not None and float(limit.get('velocity', '0')) <= 0:
                 limit.set('velocity', SIMULATED_JOINT_VELOCITY)
@@ -247,7 +247,7 @@ def merge_mycobot_description(rover_description, arm_urdf_path, standalone=False
         'xyz': STANDALONE_ARM_MOUNT_ORIGIN if standalone else ARM_MOUNT_ORIGIN,
         'rpy': '0 0 0'})
 
-    for _command_name, urdf_joint, _lower, _upper in ARM_JOINTS:
+    for urdf_joint in URDF_JOINT_NAMES.values():
         full_joint_name = ARM_PREFIX + urdf_joint
         gazebo = ET.SubElement(rover, 'gazebo')
         plugin = ET.SubElement(gazebo, 'plugin', {
@@ -269,7 +269,7 @@ def merge_mycobot_description(rover_description, arm_urdf_path, standalone=False
         'name': 'gz::sim::systems::JointStatePublisher',
     })
     ET.SubElement(plugin, 'topic').text = '/arm/joint_states'
-    for _command_name, urdf_joint, _lower, _upper in ARM_JOINTS:
+    for urdf_joint in URDF_JOINT_NAMES.values():
         ET.SubElement(plugin, 'joint_name').text = ARM_PREFIX + urdf_joint
 
     return ET.tostring(rover, encoding='unicode')
