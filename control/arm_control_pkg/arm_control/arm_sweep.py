@@ -115,6 +115,33 @@ def make_target_pose(current, arguments):
     return pose_matrix(position, orientation), [index for index, value in enumerate(angles) if value is not None]
 
 
+def plan_cartesian_path(start, target, tool_offset, orientation_axes):
+    current = forward_kinematics(start, tool_offset)
+    start_position = current[:3, 3]
+    end_position = target[:3, 3]
+    start_rpy = rpy_from_rotation(current[:3, :3])
+    end_rpy = rpy_from_rotation(target[:3, :3])
+    angle_delta = [math.atan2(math.sin(end - initial), math.cos(end - initial))
+                   for initial, end in zip(start_rpy, end_rpy)]
+    distance = math.dist(start_position, end_position)
+    rotation = max((abs(angle_delta[axis]) for axis in orientation_axes), default=0.0)
+    steps = max(1, math.ceil(distance / 0.005), math.ceil(rotation / math.radians(3)))
+    path = [list(start)]
+    for step in range(1, steps + 1):
+        fraction = step / steps
+        position = [initial + (end - initial) * fraction for initial, end in zip(start_position, end_position)]
+        orientation = [initial + delta * fraction for initial, delta in zip(start_rpy, angle_delta)]
+        waypoint = pose_matrix(position, orientation)
+        # The default 1 mm / 0.5 deg tolerance is as big as the 5 mm waypoint spacing and makes the tip wobble.
+        solution = solve_inverse_kinematics(waypoint, path[-1], tool_offset, orientation_axes=orientation_axes,
+                                            position_tolerance=2e-5, angle_tolerance=math.radians(0.02))
+        if solution is None or any(abs(angle - previous) > math.radians(20)
+                                   for angle, previous in zip(solution, path[-1])):
+            return None
+        path.append(list(solution))
+    return path
+
+
 def main():
     arguments = parse_arguments()
 
@@ -130,16 +157,15 @@ def main():
 
         start = [node.joint_positions[name] for name in JOINT_NAMES]
         target, orientation_axes = make_target_pose(forward_kinematics(start, arguments.tool_offset), arguments)
-        solution = solve_inverse_kinematics(
-            target, start, arguments.tool_offset,
-            orientation_axes=orientation_axes)
-        if solution is None:
+        path = plan_cartesian_path(start, target, arguments.tool_offset, orientation_axes)
+        if path is None:
             node.show_target(target, arguments.frame)
-            node.get_logger().error('No solution found within the joint limits; target may be unreachable')
+            node.get_logger().error('No continuous path found within the joint limits; arm will not move')
             return
+        solution = path[-1]
         node.show_target(forward_kinematics(solution, arguments.tool_offset), arguments.frame)
-        start = [math.degrees(angle) for angle in start]
-        end = [math.degrees(angle) for angle in solution]
+        path = [[math.degrees(angle) for angle in waypoint] for waypoint in path]
+        end = path[-1]
         node.get_logger().info('Moving to joint angles (degrees): ' + ', '.join(f'{angle:.1f}' for angle in end))
 
         start_time = time.monotonic()
@@ -147,7 +173,12 @@ def main():
             rclpy.spin_once(node, timeout_sec=0.01)
             elapsed = time.monotonic() - start_time
             fraction = min(elapsed / arguments.duration, 1.0)
-            node.send_angles(interpolate_angles(start, end, fraction))
+            progress = fraction ** 3 * (fraction * (fraction * 6 - 15) + 10)
+            path_position = progress * (len(path) - 1)
+            segment = min(int(path_position), len(path) - 2)
+            segment_fraction = path_position - segment
+            node.send_angles([initial + (final - initial) * segment_fraction
+                              for initial, final in zip(path[segment], path[segment + 1])])
             if fraction >= 1.0:
                 break
             time.sleep(min(0.05, arguments.duration - elapsed))

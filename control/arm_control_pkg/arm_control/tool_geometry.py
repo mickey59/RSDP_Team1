@@ -2,8 +2,8 @@
 
 import math
 
-BRUSH_HANDLE_LENGTH = 0.225
-BRUSH_TILT = math.radians(15)
+BRUSH_HANDLE_LENGTH = 0.3
+BRUSH_TILT = math.radians(0)
 BRUSH_HEAD_OFFSET = (0.0,
                      BRUSH_HANDLE_LENGTH * math.sin(BRUSH_TILT),
                      BRUSH_HANDLE_LENGTH * math.cos(BRUSH_TILT))
