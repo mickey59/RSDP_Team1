@@ -44,6 +44,22 @@ ros2 run arm_control_pkg move_arm
 
 Movement has no obstacle avoidance.
 
+Move the tool tip in the arm base frame with any combination of coordinates in
+metres and fixed-axis roll, pitch and yaw in degrees:
+
+```bash
+ros2 run arm_control_pkg sweep_arm --x 0.3 --z 0.05
+ros2 run arm_control_pkg sweep_arm --x 0.3 --y 0.0 --z 0.05 --yaw 45
+```
+
+Unspecified coordinates stay at their current values; unspecified orientation
+angles are free. The command reports the measured position and orientation after
+the move and warns if the arm has not reached the commanded joint angles. All
+six joints may move. The default tool tip is the brush head; use
+`--tool-offset X Y Z` to change it. For partial
+orientation targets, pitch must be between -90 and 90 degrees. Targets are
+subject to joint limits and may be unreachable.
+
 ## Physical Hardware
 
 No physical hardware driver is currently integrated or launched by this workspace.

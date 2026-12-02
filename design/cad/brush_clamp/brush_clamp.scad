@@ -1,4 +1,4 @@
-part = "assembly";
+part = "top";
 
 clamp_length = 30;
 clamp_width = 24;
@@ -8,15 +8,16 @@ top_height = 6;
 split_gap = 0.8;
 channel_diameter = 8.2;
 bolt_spacing = 16;
-bolt_clearance = 3.4;
-insert_diameter = 4.2;
+bolt_clearance = 4.4;
+insert_diameter = 5.6;
 insert_depth = 5;
-mount_thickness = 8.5;
+mount_thickness = 6;
 mount_diameter = 35;
 mount_hole_diameter = 4.7;
 mount_diagonal = 5.625;
 mount_cardinal = 11.25;
-pin_exit_clearance = 2;
+pin_exit_diameter = 6.5;
+pin_exit_clearance = 4;
 top_end_clearance = 0.3;
 $fn = 96;
 
@@ -47,7 +48,10 @@ module bottom() {
         channel();
         for (position = mount_positions)
             translate([-clamp_length/2 - mount_thickness - 1, position[0], position[1] + split_gap/2])
-                rotate([0, 90, 0]) cylinder(d = mount_hole_diameter, h = mount_thickness + pin_exit_clearance + 1);
+                rotate([0, 90, 0]) cylinder(d = mount_hole_diameter, h = mount_thickness + 2);
+        for (position = mount_positions)
+            translate([-clamp_length/2, position[0], position[1] + split_gap/2])
+                rotate([0, 90, 0]) cylinder(d = pin_exit_diameter, h = pin_exit_clearance);
         for (y = [-bolt_spacing/2, bolt_spacing/2]) {
             translate([0, y, -bottom_height - 1])
                 cylinder(d = bolt_clearance, h = bottom_height + 2);

@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'ground_truth_map = rover_simulation.ground_truth_node:main',
             'sim_arm_driver = rover_simulation.sim_arm_driver:main',
+            'reset_simulation = rover_simulation.reset_simulation:main',
         ],
     },
 )

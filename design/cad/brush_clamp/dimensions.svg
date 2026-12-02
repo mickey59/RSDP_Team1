@@ -2,7 +2,7 @@
   <rect width="960" height="960" fill="white"/>
   <g fill="none" stroke="#1c2529" stroke-width="2">
     <rect x="120" y="95" width="300" height="240" rx="20"/>
-    <circle cx="270" cy="135" r="17"/><circle cx="270" cy="295" r="17"/>
+    <circle cx="270" cy="135" r="22"/><circle cx="270" cy="295" r="22"/>
     <path d="M120 174 H420 M120 256 H420" stroke-dasharray="7 5"/>
     <rect x="590" y="185" width="240" height="85" rx="8"/>
     <rect x="590" y="117" width="240" height="60" rx="8"/>
@@ -26,10 +26,10 @@
     <text x="470" y="220">16</text><text x="695" y="306">24</text>
     <text x="884" y="153">6</text><text x="884" y="232">8.5</text>
     <text x="805" y="88">8.2 DIA channel</text>
-    <text x="345" y="48">2 x 3.4 DIA through</text>
+    <text x="345" y="48">2 x 4.4 DIA through</text>
     <text x="242" y="395">Dashed lines: channel edges</text>
     <text x="250" y="420">Handle axis runs along 30 mm length</text>
-    <text x="215" y="462">Bottom: 2 x 4.2 DIA x 5 deep insert pockets</text>
+    <text x="215" y="462">Bottom: 2 x 5.6 DIA x 5 deep insert pockets</text>
     <text x="215" y="490">Split gap: 0.8 mm, nominal before tightening</text>
     <text x="215" y="518">Split plate has 0.3 mm end clearance at the mount.</text>
   </g>
@@ -50,7 +50,7 @@
     <text x="285" y="570">35 DIA</text>
     <text x="160" y="920">Mounting face, viewed along brush axis</text>
     <text x="500" y="625">9 x 4.7 DIA through</text>
-    <text x="500" y="650">8.5 thick, 2 exit clearance</text>
+    <text x="500" y="650">6 thick, 6.5 DIA x 4 exit relief</text>
     <text x="500" y="700">Cardinal centers: 11.25</text>
     <text x="500" y="725">from face center</text>
     <text x="500" y="760">Diagonal centers: 5.625</text>

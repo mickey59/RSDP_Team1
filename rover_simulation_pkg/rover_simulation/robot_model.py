@@ -3,6 +3,7 @@
 import math
 import xml.etree.ElementTree as ET
 
+from arm_control.tool_geometry import BRUSH_HANDLE_LENGTH, BRUSH_HEAD_OFFSET, BRUSH_TILT
 from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
 
 ARM_MOUNT_ORIGIN = '-0.08 0 0.056'
@@ -128,11 +129,11 @@ def add_brush(robot):
     if flange is None:
         raise ValueError('arm description has no joint6 flange')
 
-    handle_length = 0.225
-    brush_head_height = 0.06
-    brush_head_width = 0.08
+    handle_length = BRUSH_HANDLE_LENGTH
+    brush_head_height = 0.03
+    brush_head_width = 0.06
     brush_head_thickness = 0.015
-    tilt = math.radians(15)
+    tilt = BRUSH_TILT
     rotation = f'{-tilt:.9f} 0 0'
 
     for kind in ('visual', 'collision'):
@@ -150,13 +151,12 @@ def add_brush(robot):
 
         head = ET.SubElement(flange, kind, {'name': f'brush_head_{kind}'})
         ET.SubElement(head, 'origin', {
-            'xyz': f'0 {handle_length * math.sin(tilt):.9f} '
-                   f'{handle_length * math.cos(tilt):.9f}',
+            'xyz': ' '.join(f'{value:.9f}' for value in BRUSH_HEAD_OFFSET),
             'rpy': rotation,
         })
         geometry = ET.SubElement(head, 'geometry')
         ET.SubElement(geometry, 'box', {
-            'size': f'{brush_head_height:.3f} {brush_head_width:.3f} '
+            'size': f'{brush_head_width:.3f} {brush_head_height:.3f} '
                     f'{brush_head_thickness:.3f}',
         })
         if kind == 'visual':
@@ -301,8 +301,8 @@ def merge_mycobot_description(rover_description, arm_urdf_path, standalone=False
         ET.SubElement(plugin, 'topic').text = (
             f'/model/leo_rover/joint/{full_joint_name}/cmd_pos')
         ET.SubElement(plugin, 'p_gain').text = '20'
-        ET.SubElement(plugin, 'i_gain').text = '0'
-        ET.SubElement(plugin, 'd_gain').text = '2'
+        ET.SubElement(plugin, 'i_gain').text = '10'
+        ET.SubElement(plugin, 'd_gain').text = '0.05'
         ET.SubElement(plugin, 'cmd_max').text = '20'
         ET.SubElement(plugin, 'cmd_min').text = '-20'
 

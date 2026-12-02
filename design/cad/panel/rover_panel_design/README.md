@@ -165,6 +165,14 @@ roof simply rests on three supports and is not secured in the CAD. Tie it to
 the rim and check the restraint and any load on top before moving the rover.
 The strength of the roof, ledges, ties and their bolted joints is untested.
 
+`../nuc_roof_retainer.scad` provides a separate printable washer for the
+side-wall tie slots at Y = 49 or 122 mm. The slot center is 58 mm above the
+floor and the roof top is 48 + 3 = 51 mm above it, so a 14 mm diameter washer
+on a centered screw reaches the roof. Place it inside the wall, with an M3
+bolt through the slot and washer, and secure it with a nut. The slot permits
+slight vertical adjustment; check the actual cut dimensions and contact, and
+avoid crushing the wood. This is an untested roof restraint, not a NUC hold-down.
+
 The roof also has four holes for an assumed SLAMTEC RPLIDAR A3M1, centred on
 the roof. The manufacturer's mechanical drawing specifies four M3 threaded
 holes on a 29.5 mm radius at 45, 135, 225 and 315 degrees. The roof cut paths
