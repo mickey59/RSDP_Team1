@@ -27,7 +27,7 @@ class MyCobotArmDriver(Node):
         if arm_factory is None:
             from pymycobot.mycobot280 import MyCobot280
             arm_factory = MyCobot280
-        self.arm = arm_factory(port, baud)
+        self.arm = arm_facMyCobot280tory(port, baud)
         self.last_feedback_time = None
         self.feedback_publisher = self.create_publisher(JointState, '/arm/joint_states', 10)
         self.create_subscription(JointState, '/arm/joint_commands', self.command, 10)

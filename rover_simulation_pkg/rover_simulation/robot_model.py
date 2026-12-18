@@ -6,7 +6,12 @@ import xml.etree.ElementTree as ET
 from arm_control.tool_geometry import BRUSH_HANDLE_LENGTH, BRUSH_HEAD_OFFSET, BRUSH_TILT
 from rover_simulation.arm_model import ARM_PREFIX, URDF_JOINT_NAMES
 
-ARM_MOUNT_ORIGIN = '-0.08 0 0.056'
+ARM_MOUNT_ORIGIN = '-0.08 0 0.156'
+ARM_MOUNT_Z = 0.156
+ARM_SUPPORT_POLE_BOTTOM_Z = 0.006
+ARM_SUPPORT_POLE_HEIGHT = 0.14
+ARM_SUPPORT_PLATE_SIZE = 0.11
+ARM_SUPPORT_PLATE_THICKNESS = 0.01
 STANDALONE_ARM_MOUNT_ORIGIN = '0.0615 0 0.036'
 SIMULATED_JOINT_VELOCITY = '1.0'
 LINK_MASSES = {
@@ -114,14 +119,33 @@ def add_ramp_geometry(robot):
 
 def add_arm_support(robot):
     base = robot.find('./link[@name="base_link"]')
-    for kind in ('visual', 'collision'):
-        element = ET.SubElement(base, kind, {'name': f'arm_support_{kind}'})
-        ET.SubElement(element, 'origin', {'xyz': '-0.08 0 0.031', 'rpy': '0 0 0'})
-        geometry = ET.SubElement(element, 'geometry')
-        ET.SubElement(geometry, 'box', {'size': '0.11 0.11 0.05'})
-        if kind == 'visual':
-            material = ET.SubElement(element, 'material', {'name': 'arm_support'})
-            ET.SubElement(material, 'color', {'rgba': '0.35 0.35 0.35 1'})
+    pole_center_z = ARM_SUPPORT_POLE_BOTTOM_Z + ARM_SUPPORT_POLE_HEIGHT / 2
+    plate_center_z = ARM_MOUNT_Z - ARM_SUPPORT_PLATE_THICKNESS / 2
+    supports = [
+        (f'pole_{x_index}_{y_index}', (x, y, pole_center_z),
+         (0.014, 0.014, ARM_SUPPORT_POLE_HEIGHT))
+        for x_index, x in enumerate((-0.12, -0.04))
+        for y_index, y in enumerate((-0.04, 0.04))
+    ]
+    supports.append((
+        'top_plate', (-0.08, 0, plate_center_z),
+        (ARM_SUPPORT_PLATE_SIZE, ARM_SUPPORT_PLATE_SIZE, ARM_SUPPORT_PLATE_THICKNESS),
+    ))
+
+    for name, position, size in supports:
+        for kind in ('visual', 'collision'):
+            element = ET.SubElement(base, kind, {'name': f'arm_support_{name}_{kind}'})
+            ET.SubElement(element, 'origin', {
+                'xyz': ' '.join(f'{value:.3f}' for value in position),
+                'rpy': '0 0 0',
+            })
+            geometry = ET.SubElement(element, 'geometry')
+            ET.SubElement(geometry, 'box', {
+                'size': ' '.join(f'{value:.3f}' for value in size),
+            })
+            if kind == 'visual':
+                material = ET.SubElement(element, 'material', {'name': 'arm_support'})
+                ET.SubElement(material, 'color', {'rgba': '0.35 0.35 0.35 1'})
 
 
 def add_brush(robot):

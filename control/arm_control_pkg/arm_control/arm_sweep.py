@@ -13,6 +13,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from arm_control.arm_kinematics import (
     forward_kinematics, pose_matrix, rpy_from_rotation, solve_inverse_kinematics)
 from arm_control.joint_conventions import JOINT_NAMES, command_error
+from arm_control.moveit_commands import MoveItArmClient, wait_for_backend
 from arm_control.tool_geometry import BRUSH_HEAD_OFFSET
 
 
@@ -89,6 +90,10 @@ def parse_arguments(argv=None):
                         help='tool tip x y z in metres in the arm end (flange) frame (default: brush head)')
     parser.add_argument('--frame', default='mycobot_g_base', help='TF frame of the arm base for the marker')
     parser.add_argument('--duration', type=float, default=5.0, help='movement duration in seconds (default: 5)')
+    parser.add_argument('--speed-scale', type=float, default=0.5,
+                        help='MoveIt velocity and acceleration scale, 0 to 1 (default: 0.5)')
+    parser.add_argument('--position-tolerance', type=float, default=0.005,
+                        help='maximum final brush-tip position error in metres (default: 0.005)')
     arguments = parser.parse_args(remove_ros_args(args=sys.argv)[1:] if argv is None else argv)
     coordinates = [arguments.x, arguments.y, arguments.z]
     angles = [arguments.roll, arguments.pitch, arguments.yaw]
@@ -96,6 +101,10 @@ def parse_arguments(argv=None):
         parser.error('specify at least one position coordinate or orientation angle')
     if not math.isfinite(arguments.duration) or arguments.duration <= 0:
         parser.error('duration must be a positive finite number')
+    if not math.isfinite(arguments.speed_scale) or not 0 < arguments.speed_scale <= 1:
+        parser.error('speed-scale must be greater than 0 and at most 1')
+    if not math.isfinite(arguments.position_tolerance) or arguments.position_tolerance <= 0:
+        parser.error('position-tolerance must be a positive finite number')
     values = arguments.tool_offset + coordinates + angles
     if not all(math.isfinite(value) for value in values if value is not None):
         parser.error('position, orientation and tool offset must be finite')
@@ -142,46 +151,59 @@ def plan_cartesian_path(start, target, tool_offset, orientation_axes):
     return path
 
 
+def flange_waypoints(path):
+    return [forward_kinematics(angles) for angles in path]
+
+
+def tip_position_error(reached, target):
+    return math.dist(reached[:3, 3], target[:3, 3])
+
+
 def main():
     arguments = parse_arguments()
 
     rclpy.init()
     node = ArmSweep()
+    moveit = None
     try:
-        deadline = time.monotonic() + 10.0
-        while rclpy.ok() and (node.publisher.get_subscription_count() == 0 or node.joint_positions is None):
-            if time.monotonic() >= deadline:
-                node.get_logger().error('No arm driver or joint feedback found')
-                return
-            rclpy.spin_once(node, timeout_sec=0.1)
-
+        backend = wait_for_backend(node, node.publisher)
         start = [node.joint_positions[name] for name in JOINT_NAMES]
         target, orientation_axes = make_target_pose(forward_kinematics(start, arguments.tool_offset), arguments)
+        marker_frame = 'g_base' if backend == 'moveit' and arguments.frame == 'mycobot_g_base' else arguments.frame
         path = plan_cartesian_path(start, target, arguments.tool_offset, orientation_axes)
         if path is None:
-            node.show_target(target, arguments.frame)
+            node.show_target(target, marker_frame)
             node.get_logger().error('No continuous path found within the joint limits; arm will not move')
-            return
+            return 1
         solution = path[-1]
-        node.show_target(forward_kinematics(solution, arguments.tool_offset), arguments.frame)
+        node.show_target(forward_kinematics(solution, arguments.tool_offset), marker_frame)
         path = [[math.degrees(angle) for angle in waypoint] for waypoint in path]
         end = path[-1]
         node.get_logger().info('Moving to joint angles (degrees): ' + ', '.join(f'{angle:.1f}' for angle in end))
 
-        start_time = time.monotonic()
-        while rclpy.ok():
-            rclpy.spin_once(node, timeout_sec=0.01)
-            elapsed = time.monotonic() - start_time
-            fraction = min(elapsed / arguments.duration, 1.0)
-            progress = fraction ** 3 * (fraction * (fraction * 6 - 15) + 10)
-            path_position = progress * (len(path) - 1)
-            segment = min(int(path_position), len(path) - 2)
-            segment_fraction = path_position - segment
-            node.send_angles([initial + (final - initial) * segment_fraction
-                              for initial, final in zip(path[segment], path[segment + 1])])
-            if fraction >= 1.0:
-                break
-            time.sleep(min(0.05, arguments.duration - elapsed))
+        if backend == 'moveit':
+            radians_path = [[math.radians(angle) for angle in waypoint] for waypoint in path]
+            moveit = MoveItArmClient(node)
+            moveit.move_cartesian(start, target, arguments.tool_offset, orientation_axes,
+                                  flange_waypoints(radians_path), arguments.duration,
+                                  speed_scale=arguments.speed_scale)
+        else:
+            if arguments.speed_scale != 0.5:
+                node.get_logger().warning('speed-scale applies to MoveIt only; use --duration for simulation')
+            start_time = time.monotonic()
+            while rclpy.ok():
+                rclpy.spin_once(node, timeout_sec=0.01)
+                elapsed = time.monotonic() - start_time
+                fraction = min(elapsed / arguments.duration, 1.0)
+                progress = fraction ** 3 * (fraction * (fraction * 6 - 15) + 10)
+                path_position = progress * (len(path) - 1)
+                segment = min(int(path_position), len(path) - 2)
+                segment_fraction = path_position - segment
+                node.send_angles([initial + (final - initial) * segment_fraction
+                                  for initial, final in zip(path[segment], path[segment + 1])])
+                if fraction >= 1.0:
+                    break
+                time.sleep(min(0.05, arguments.duration - elapsed))
 
         feedback_count = node.feedback_count
         settle_end = time.monotonic() + 2.0
@@ -190,15 +212,29 @@ def main():
             rclpy.spin_once(node, timeout_sec=0.1)
         if node.feedback_count == feedback_count or not node.at_angles(end):
             node.get_logger().warn('Arm has not reached the commanded joint angles; reporting the latest feedback')
+        if node.feedback_count == feedback_count:
+            node.get_logger().error('No fresh joint feedback after the move')
+            return 1
         reached = forward_kinematics([node.joint_positions[name] for name in JOINT_NAMES], arguments.tool_offset)
         x, y, z = reached[:3, 3]
         roll, pitch, yaw = (math.degrees(angle) for angle in rpy_from_rotation(reached[:3, :3]))
-        node.get_logger().info(f'Tip at x={x:.3f} y={y:.3f} z={z:.3f} m, '
+        node.get_logger().info(f'Estimated tip from joint feedback: x={x:.3f} y={y:.3f} z={z:.3f} m, '
                                f'roll={roll:.1f} pitch={pitch:.1f} yaw={yaw:.1f} deg')
+        position_error = tip_position_error(reached, target)
+        if position_error > arguments.position_tolerance:
+            node.get_logger().error(
+                f'Estimated brush-tip position error {position_error * 1000:.1f} mm exceeds '
+                f'{arguments.position_tolerance * 1000:.1f} mm tolerance')
+            return 1
 
+    except (ImportError, RuntimeError, ValueError) as error:
+        node.get_logger().error(str(error))
+        return 1
     except KeyboardInterrupt:
         pass
     finally:
+        if moveit is not None:
+            moveit.destroy()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

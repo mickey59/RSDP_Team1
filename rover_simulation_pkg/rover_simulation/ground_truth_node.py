@@ -17,16 +17,50 @@ from rover_simulation.ground_truth_map import (
     HEIGHT, ORIGIN_X, ORIGIN_Y, RESOLUTION, WIDTH, boxes, color_cloud_data, rasterize,
 )
 
+NAVIGATION_MAP_RESOLUTION = 0.05
+
+
+def coarsen_navigation_grid(grid):
+    scale = round(NAVIGATION_MAP_RESOLUTION / grid.info.resolution)
+    if scale < 1 or abs(scale * grid.info.resolution - NAVIGATION_MAP_RESOLUTION) > 1e-9:
+        return copy.deepcopy(grid)
+
+    coarse_grid = copy.deepcopy(grid)
+    coarse_grid.info.resolution = NAVIGATION_MAP_RESOLUTION
+    coarse_grid.info.width = grid.info.width // scale
+    coarse_grid.info.height = grid.info.height // scale
+    coarse_grid.data = []
+    for row in range(coarse_grid.info.height):
+        for column in range(coarse_grid.info.width):
+            cell_values = []
+            for subrow in range(scale):
+                start = (row * scale + subrow) * grid.info.width + column * scale
+                cell_values.extend(grid.data[start:start + scale])
+            if any(value >= 65 for value in cell_values):
+                coarse_grid.data.append(100)
+            elif all(value < 0 for value in cell_values):
+                coarse_grid.data.append(-1)
+            else:
+                coarse_grid.data.append(0)
+    return coarse_grid
+
 
 class GroundTruthNode(Node):
     def __init__(self):
         super().__init__('ground_truth_map')
         self.declare_parameter('world', 'blocks')
+        self.declare_parameter('navigation_map_mode', 'full')
         world = self.get_parameter('world').value
-        if world not in ('blocks', 'simple', 'one_block'):
+        self.navigation_map_mode = self.get_parameter('navigation_map_mode').value
+        if world not in ('blocks', 'simple', 'one_block', 'walls'):
             raise ValueError(f'Ground truth does not support world: {world}')
+        if self.navigation_map_mode not in ('full', 'walls_only'):
+            raise ValueError(f'Unsupported navigation map mode: {self.navigation_map_mode}')
         world_path = os.path.join(get_package_share_directory('rover_simulation_pkg'), 'worlds', world + '.sdf')
         self.shapes = boxes(world_path)
+        self.navigation_shapes = [shape for shape in self.shapes if shape[0].startswith('wall_')]
+        if self.navigation_map_mode == 'walls_only' and not self.navigation_shapes:
+            raise ValueError(f'World {world} has no boundary walls for a walls-only navigation map')
         root = ET.parse(world_path).getroot()
         self.dynamic_models = {model.get('name') for model in root.findall('./world/model')
                                if model.findtext('static', 'false').strip().lower() != 'true'}
@@ -36,6 +70,7 @@ class GroundTruthNode(Node):
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                          reliability=ReliabilityPolicy.RELIABLE)
         self.map_publisher = self.create_publisher(OccupancyGrid, '/ground_truth/occupancy', qos)
+        self.navigation_map_publisher = self.create_publisher(OccupancyGrid, '/map', qos)
         self.rviz_map_publisher = self.create_publisher(OccupancyGrid, '/ground_truth/occupancy_rviz', qos)
         self.color_publisher = self.create_publisher(Image, '/ground_truth/color', qos)
         self.rviz_color_publisher = self.create_publisher(PointCloud2, '/ground_truth/color_rviz', qos)
@@ -85,6 +120,13 @@ class GroundTruthNode(Node):
         image.step = WIDTH * 3
         image.data = bytes(rgb)
         self.map_publisher.publish(grid)
+        navigation_grid = copy.deepcopy(grid)
+        if self.navigation_map_mode == 'walls_only':
+            navigation_occupancy, _ = rasterize(self.navigation_shapes)
+            navigation_grid.data = navigation_occupancy
+        navigation_grid = coarsen_navigation_grid(navigation_grid)
+        navigation_grid.header.frame_id = 'map'
+        self.navigation_map_publisher.publish(navigation_grid)
         self.color_publisher.publish(image)
         rviz_grid = OccupancyGrid()
         rviz_grid.header.stamp = stamp
